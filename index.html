@@ -1,0 +1,1503 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>AICHI Browser — 内核级多账号隔离工作台 (macOS Apple Silicon &amp; Windows x64)</title>
+  <meta name="description" content="跨 macOS Apple Silicon (M1/M2/M3/M4) 与 Windows x64 统一虚拟化的 C++ 内核级多环境隔离浏览器与 Rust 安全工作台。">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem("aichi_landing_theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (_) {}
+      window.__AICHI_LANDING__ = {"latestVersion":"1.2.34","releaseNotes":"1. 双端版本号与热更体系全面统一对齐 (v1.2.34)\n2. 新增 7 天环境回收站（免额度无损恢复与满槽位置换）\n3. 新增跨设备全站点会话仓（全站 Cookie + localStorage + 打开标签页自动漫游）与多端并发防踢号运行锁\n4. Windows 客户端支持 3MB 极速原地热更新与官网双系统自适应下载","publishedAt":"2026-12-27T15:16:58.327Z","githubReleasesUrl":"https://github.com/aichi-browser/aichi-browser.github.io/releases","contact":{"wechat":"","telegram":"","qq":"","email":"","contactNote":""}};
+    })();
+  </script>
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="alternate icon" href="./favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #07090d;
+      --bg-elevated: #0d1118;
+      --bg-card: rgba(17, 22, 31, 0.78);
+      --bg-card-solid: #11161f;
+      --bg-subtle: rgba(255, 255, 255, 0.035);
+      --bg-hover: rgba(255, 255, 255, 0.065);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --ink: #f4f7fb;
+      --ink-secondary: #9ba7bc;
+      --ink-muted: #627086;
+      --accent: #eb5a30;
+      --accent-bright: #ff7950;
+      --accent-deep: #b83714;
+      --accent-soft: rgba(235, 90, 48, 0.14);
+      --accent-border: rgba(235, 90, 48, 0.34);
+      --ok: #2dd4bf;
+      --ok-soft: rgba(45, 212, 191, 0.11);
+      --ok-border: rgba(45, 212, 191, 0.28);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.12);
+      --nav-glass: rgba(7, 9, 13, 0.76);
+      --hero-glow: radial-gradient(ellipse 64% 42% at 50% 0%, rgba(235, 90, 48, 0.19), rgba(235, 90, 48, 0.04) 48%, transparent 76%);
+      --stage-shadow: 0 36px 96px -20px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.09);
+      --card-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.52);
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #f5f6f9;
+      --bg-elevated: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.86);
+      --bg-card-solid: #ffffff;
+      --bg-subtle: rgba(15, 23, 42, 0.036);
+      --bg-hover: rgba(15, 23, 42, 0.06);
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.17);
+      --ink: #0d1320;
+      --ink-secondary: #4a566b;
+      --ink-muted: #7b879c;
+      --accent: #d94b24;
+      --accent-bright: #eb5c34;
+      --accent-deep: #a62e0e;
+      --accent-soft: rgba(217, 75, 36, 0.10);
+      --accent-border: rgba(217, 75, 36, 0.26);
+      --ok: #0d9488;
+      --ok-soft: rgba(13, 148, 136, 0.10);
+      --ok-border: rgba(13, 148, 136, 0.24);
+      --info: #2563eb;
+      --info-soft: rgba(37, 99, 235, 0.09);
+      --nav-glass: rgba(245, 246, 249, 0.82);
+      --hero-glow: radial-gradient(ellipse 66% 42% at 50% 0%, rgba(217, 75, 36, 0.13), transparent 72%);
+      --stage-shadow: 0 32px 80px -18px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      --card-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.6 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      position: relative;
+    }
+    [hidden] { display: none !important; }
+    .mono { font-family: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace; }
+    .serif-accent {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+    }
+
+    /* Subtle hardware grain & architectural grid backdrop */
+    .ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        var(--hero-glow),
+        linear-gradient(to right, var(--border) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+      background-size: 100% 100%, 72px 72px, 72px 72px;
+      mask-image: radial-gradient(ellipse 85% 65% at 50% 14%, #000 35%, rgba(0,0,0,0.22) 75%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 14%, #000 35%, rgba(0,0,0,0.22) 75%, transparent 100%);
+      opacity: 0.65;
+    }
+
+    .container {
+      width: min(1160px, calc(100% - 40px));
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================
+       TOP BAR
+       ========================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      background: var(--nav-glass);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px -4px rgba(235, 90, 48, 0.5);
+      flex-shrink: 0;
+    }
+    .brand-logo svg { width: 100%; height: 100%; display: block; }
+    .brand-name {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .chip-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    @media (max-width: 820px) { .nav-links { display: none; } }
+    .nav-links a {
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.12s, box-shadow 0.16s, background 0.16s, border-color 0.16s, color 0.16s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-sm { height: 35px; padding: 0 13px; font-size: 12.5px; border-radius: 9px; }
+    .btn-lg { height: 50px; padding: 0 22px; font-size: 14.5px; border-radius: 12px; }
+    .btn-primary {
+      background: linear-gradient(180deg, var(--accent-bright) 0%, var(--accent) 52%, var(--accent-deep) 100%);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 26px -6px rgba(235, 90, 48, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 12px 32px -6px rgba(235, 90, 48, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      filter: brightness(1.04);
+    }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--ink);
+      border-color: var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent-border);
+    }
+    .icon-toggle {
+      width: 35px;
+      height: 35px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      transition: color 0.14s, border-color 0.14s, background 0.14s;
+    }
+    .icon-toggle:hover { color: var(--ink); border-color: var(--border-strong); background: var(--bg-hover); }
+
+    /* =========================================================
+       HERO SECTION
+       ========================================================= */
+    .hero {
+      padding: 68px 0 44px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-bright);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 22px;
+      animation: riseIn 0.35s ease both;
+    }
+    [data-theme="light"] .eyebrow-pill { color: var(--accent); }
+    .eyebrow-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+
+    .hero-title {
+      margin: 0;
+      max-width: 860px;
+      font-size: clamp(32px, 5.1vw, 56px);
+      line-height: 1.13;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      animation: riseIn 0.42s 0.05s ease both;
+    }
+    .hero-title .grad {
+      background: linear-gradient(125deg, var(--ink) 15%, var(--accent-bright) 68%, #ffb294 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    [data-theme="light"] .hero-title .grad {
+      background: linear-gradient(125deg, #0d1320 10%, #d94b24 72%, #a62e0e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      margin: 20px auto 0;
+      max-width: 680px;
+      font-size: clamp(14.5px, 1.4vw, 17px);
+      color: var(--ink-secondary);
+      line-height: 1.7;
+      animation: riseIn 0.46s 0.1s ease both;
+    }
+
+    .hero-ctas {
+      margin-top: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      animation: riseIn 0.5s 0.14s ease both;
+    }
+    .dl-subtag {
+      font-size: 11.5px;
+      font-weight: 500;
+      opacity: 0.88;
+      padding-left: 7px;
+      border-left: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .spec-strip {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 18px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-muted);
+      animation: riseIn 0.54s 0.18s ease both;
+    }
+    .spec-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .spec-badge-m {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .sha-copy {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border-radius: 6px;
+      padding: 1.5px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.14s, color 0.14s;
+    }
+    .sha-copy:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    /* =========================================================
+       INTERACTIVE MACOS STUDIO WINDOW STAGE
+       ========================================================= */
+    .stage-wrap {
+      margin: 18px auto 76px;
+      animation: riseIn 0.6s 0.22s ease both;
+    }
+    .mac-window {
+      border-radius: 16px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--stage-shadow);
+      overflow: hidden;
+    }
+    .mac-titlebar {
+      height: 46px;
+      padding: 0 16px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+    }
+    .mac-lights {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .mac-light { width: 11px; height: 11px; border-radius: 50%; }
+    .mac-light.r { background: #ff5f57; }
+    .mac-light.y { background: #febc2e; }
+    .mac-light.g { background: #28c840; }
+
+    .stage-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+    }
+    .stage-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      height: 31px;
+      padding: 0 12px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .stage-tab:hover { background: var(--bg-hover); color: var(--ink); }
+    .stage-tab.active {
+      background: var(--bg-card-solid);
+      color: var(--ink);
+      border-color: var(--border-strong);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    }
+    .stage-tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .mac-body {
+      padding: 20px;
+      min-height: 340px;
+      background:
+        radial-gradient(ellipse 50% 50% at 85% 0%, var(--accent-soft), transparent 70%),
+        var(--bg-card-solid);
+    }
+
+    /* Stage Pane 1: Isolated Environment Matrix */
+    .mock-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mock-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 860px) { .mock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .mock-grid { grid-template-columns: 1fr; } }
+
+    .mock-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      background: var(--bg-elevated);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .mock-card:hover {
+      border-color: var(--accent-border);
+      transform: translateY(-2px);
+    }
+    .mc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mc-title {
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mc-hw {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .mc-net {
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+    .tag-ok {
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+      color: var(--ok);
+    }
+    .tag-accent {
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-bright);
+    }
+    [data-theme="light"] .tag-accent { color: var(--accent); }
+
+    /* Stage Pane 2: Kernel Isolation Architecture */
+    .kernel-split {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 780px) { .kernel-split { grid-template-columns: 1fr; } }
+    .kernel-panel {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--bg-elevated);
+    }
+    .kp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8.5px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .kp-row:last-child { border-bottom: none; }
+
+    /* Stage Pane 3: Embedded Sandboxed CLI Terminal */
+    .term-box {
+      border-radius: 12px;
+      background: #070a0f;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 16px 18px;
+      color: #d7e1f0;
+      font-size: 12.5px;
+      line-height: 1.7;
+    }
+    .term-prompt { color: #2dd4bf; font-weight: 600; }
+    .term-dim { color: #6c7c96; }
+    .term-hl { color: #ff855e; }
+
+    /* =========================================================
+       BENTO CAPABILITY MATRIX
+       ========================================================= */
+    .section {
+      padding: 46px 0;
+    }
+    .sec-head {
+      max-width: 640px;
+      margin-bottom: 28px;
+    }
+    .sec-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-bright);
+      margin-bottom: 6px;
+    }
+    [data-theme="light"] .sec-kicker { color: var(--accent); }
+    .sec-title {
+      margin: 0;
+      font-size: clamp(23px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.22;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .bento-card {
+      grid-column: span 6;
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 24px 22px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .bento-card.span-7 { grid-column: span 7; }
+    .bento-card.span-5 { grid-column: span 5; }
+    @media (max-width: 820px) {
+      .bento-card, .bento-card.span-7, .bento-card.span-5 { grid-column: span 12; }
+    }
+    .bento-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .bento-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-bright);
+      font-size: 11.5px;
+      font-weight: 700;
+      width: fit-content;
+    }
+    [data-theme="light"] .bento-num { color: var(--accent); }
+    .bento-card h3 {
+      margin: 8px 0 6px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+    .bento-card p {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    .bento-meta {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    /* =========================================================
+       3-STEP FIRST INSTALL GUIDE (M-CHIP + XATTR HELPER)
+       ========================================================= */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 860px) { .steps-grid { grid-template-columns: 1fr; } }
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 20px 22px;
+      box-shadow: var(--card-shadow);
+    }
+    .step-idx {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ok);
+      margin-bottom: 6px;
+    }
+    .step-card h4 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .step-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+    .cmd-copy-box {
+      margin-top: 12px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #080b10;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cmd-copy-box code {
+      color: #f4f7fb;
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* =========================================================
+       RELEASE NOTES & BOTTOM CTA BANNER
+       ========================================================= */
+    .release-banner {
+      background: linear-gradient(135deg, var(--bg-card-solid) 0%, var(--bg-elevated) 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 26px 28px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 22px;
+      align-items: center;
+      box-shadow: var(--card-shadow);
+    }
+    @media (max-width: 820px) { .release-banner { grid-template-columns: 1fr; } }
+    .rel-changelog {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      white-space: pre-wrap;
+      line-height: 1.65;
+    }
+
+    .footer {
+      margin-top: 56px;
+      padding: 26px 0 40px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* =========================================================
+       CONTACT / GET LICENSE MODAL
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(3, 5, 9, 0.68);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .modal-panel {
+      width: min(440px, 100%);
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--stage-shadow);
+      overflow: hidden;
+      animation: riseIn 0.18s ease both;
+    }
+    .modal-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .modal-body {
+      padding: 16px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .contact-row {
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .contact-lbl { font-size: 11.5px; color: var(--ink-muted); font-weight: 600; }
+    .contact-val { font-size: 13.5px; font-weight: 700; color: var(--ink); word-break: break-all; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 200;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--ok-border);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: var(--stage-shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <!-- ==================== TOP NAVIGATION ==================== -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#" class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="lp-bg" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F57444"/>
+                <stop offset="48%" stop-color="#DA4B24"/>
+                <stop offset="100%" stop-color="#A62D10"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#lp-bg)"/>
+            <circle cx="32" cy="32" r="19" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="3.2"/>
+            <ellipse cx="32" cy="32" rx="22" ry="9.8" transform="rotate(-30 32 32)" stroke="#FFFFFF" stroke-width="4.5"/>
+            <circle cx="32" cy="32" r="7.2" fill="#FFFFFF"/>
+            <circle cx="32" cy="32" r="3" fill="#D94E28"/>
+          </svg>
+        </span>
+        <span class="brand-name">AICHI Browser</span>
+        <span class="chip-pill mono">Apple Silicon · Win64</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#preview">工作台预览</a>
+        <a href="#features">核心架构</a>
+        <a href="#install">安装指引</a>
+        <a href="#release">版本动态</a>
+        <a id="nav-docs-link" href="/docs/open-api">开放 API 文档</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-toggle" onclick="toggleLandingTheme()" title="切换深色 / 浅色外观" aria-label="切换外观">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openContactModal()">获取授权卡密</button>
+        <a id="nav-dl-btn" href="#install" class="btn btn-primary btn-sm" onclick="handleDownloadClick(event)">下载客户端</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== HERO ==================== -->
+    <section class="hero">
+      <div class="eyebrow-pill">
+        <span class="eyebrow-dot"></span>
+        <span>C++ 内核级隔离引擎 · 专为 macOS M 系列芯片原生构建</span>
+      </div>
+
+      <h1 class="hero-title">
+        不止于多开，<br>
+        <span class="grad">从浏览器内核重构真实硬件边界</span>
+      </h1>
+
+      <p class="hero-sub">
+        告别易露破绽的传统 JS 脚本篡改与繁琐外部插件。内置深度定制 C++ 渲染内核、Rust 密码学守护进程与独立沙盒 CLI 终端，在一台 Mac 上流畅并行数十个零关联纯净环境。
+      </p>
+
+      <div class="hero-ctas">
+        <a id="hero-dl-btn" href="#install" class="btn btn-primary btn-lg" onclick="handleDownloadClick(event)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/></svg>
+          <span id="hero-dl-label">下载 macOS 完整版 (.dmg)</span>
+          <span id="hero-dl-meta" class="dl-subtag mono">M1 / M2 / M3 / M4</span>
+        </a>
+
+        <a id="hero-win-dl-btn" href="#install" class="btn btn-secondary btn-lg" hidden onclick="handleWinDownloadClick(event)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5L10.8 2.3V11.4H2V3.5ZM11.9 2.1L22 0.8V11.4H11.9V2.1ZM2 12.5H10.8V21.7L2 20.5V12.5ZM11.9 12.5H22V23.2L11.9 21.9V12.5Z"/></svg>
+          <span id="hero-win-dl-label">下载 Windows 安装包 (.exe)</span>
+          <span id="hero-win-dl-meta" class="dl-subtag mono">Win10 / Win11 x64</span>
+        </a>
+
+        <button type="button" class="btn btn-secondary btn-lg" onclick="openContactModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span>获取专属授权卡密</span>
+        </button>
+      </div>
+
+      <div class="spec-strip">
+        <span class="spec-badge-m mono">Apple Silicon (M1–M4) &amp; Windows 10/11 x64</span>
+        <span class="spec-item" id="spec-ver-text">支持 3~4 MB 后台双源静默热更</span>
+        <a id="spec-gh-releases-link" class="sha-copy mono" style="text-decoration:none;" hidden target="_blank" rel="noopener">GitHub Releases 镜像仓 ↗</a>
+        <a id="spec-fallback-dl-link" class="sha-copy mono" style="text-decoration:none;" hidden target="_blank" rel="noopener">备用线路下载</a>
+        <button type="button" id="spec-sha-btn" class="sha-copy mono" hidden onclick="copyDmgSha()">SHA-256: -</button>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE PRODUCT STAGE ==================== -->
+    <section id="preview" class="stage-wrap">
+      <div class="mac-window">
+        <div class="mac-titlebar">
+          <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+            <div class="mac-lights" aria-hidden="true">
+              <span class="mac-light r"></span>
+              <span class="mac-light y"></span>
+              <span class="mac-light g"></span>
+            </div>
+            <div class="stage-tabs" role="tablist">
+              <button type="button" class="stage-tab active" data-pane="matrix" onclick="switchStagePane('matrix')">
+                <span class="stage-tab-dot"></span>
+                <span>多开环境工作台</span>
+              </button>
+              <button type="button" class="stage-tab" data-pane="kernel" onclick="switchStagePane('kernel')">
+                <span>C++ 内核指纹矩阵</span>
+              </button>
+              <button type="button" class="stage-tab" data-pane="cli" onclick="switchStagePane('cli')">
+                <span>独立沙盒 CLI 终端</span>
+              </button>
+            </div>
+          </div>
+          <span class="chip-pill mono" id="stage-ver-pill">AICHI Studio · arm64</span>
+        </div>
+
+        <div class="mac-body">
+          <!-- PANE 1: WORKSPACE MATRIX -->
+          <div id="stage-pane-matrix">
+            <div class="mock-toolbar">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="tag-ok mono">● 6 个独立环境已就绪</span>
+                <span class="chip-pill mono">云端会话加密同步: 开启</span>
+                <span class="chip-pill mono">历史出口 IP 撞车拦截: 0 冲突</span>
+              </div>
+              <span class="mono" style="font-size:11.5px;color:var(--ink-muted);">一机一码硬件保险箱已锁定</span>
+            </div>
+
+            <div class="mock-grid">
+              <div class="mock-card">
+                <div class="mc-head">
+                  <span class="mc-title"><span class="stage-tab-dot"></span>主力研发-01</span>
+                  <span class="tag-accent mono">Max</span>
+                </div>
+                <div class="mc-hw mono">Apple M4 Max · 16核 · 1728×1117 HiDPI</div>
+                <div class="mc-net mono">
+                  <span>SOCKS5 · US / Portland</span>
+                  <span class="tag-ok">独享纯净</span>
+                </div>
+              </div>
+
+              <div class="mock-card">
+                <div class="mc-head">
+                  <span class="mc-title"><span class="stage-tab-dot"></span>北美工作室-02</span>
+                  <span class="tag-accent mono">Max</span>
+                </div>
+                <div class="mc-hw mono">Apple M3 Pro · 12核 · 1512×982 HiDPI</div>
+                <div class="mc-net mono">
+                  <span>SOCKS5 · US / Wilmington</span>
+                  <span class="tag-ok">独享纯净</span>
+                </div>
+              </div>
+
+              <div class="mock-card">
+                <div class="mc-head">
+                  <span class="mc-title"><span class="stage-tab-dot"></span>团队协作组-03</span>
+                  <span class="tag-ok mono">Team</span>
+                </div>
+                <div class="mc-hw mono">Apple M4 · 10核 · 1470×956 HiDPI</div>
+                <div class="mc-net mono">
+                  <span>HTTP · US / Nashua</span>
+                  <span class="tag-ok">独享纯净</span>
+                </div>
+              </div>
+
+              <div class="mock-card">
+                <div class="mc-head">
+                  <span class="mc-title"><span class="stage-tab-dot"></span>欧洲业务节点-04</span>
+                  <span class="tag-ok mono">Pro</span>
+                </div>
+                <div class="mc-hw mono">Apple M2 Pro · 10核 · 1800×1169 HiDPI</div>
+                <div class="mc-net mono">
+                  <span>SOCKS5 · GB / London</span>
+                  <span class="tag-ok">独享纯净</span>
+                </div>
+              </div>
+
+              <div class="mock-card">
+                <div class="mc-head">
+                  <span class="mc-title"><span class="stage-tab-dot"></span>亚太交付中心-05</span>
+                  <span class="tag-ok mono">Team</span>
+                </div>
+                <div class="mc-hw mono">Apple M3 Max · 14核 · 2056×1329 HiDPI</div>
+                <div class="mc-net mono">
+                  <span>SOCKS5 · JP / Tokyo</span>
+                  <span class="tag-ok">独享纯净</span>
+                </div>
+              </div>
+
+              <div class="mock-card">
+                <div class="mc-head">
+                  <span class="mc-title"><span class="stage-tab-dot"></span>自动化代码仓-06</span>
+                  <span class="tag-accent mono">Max</span>
+                </div>
+                <div class="mc-hw mono">Apple M4 Pro · 14核 · 1680×1050 HiDPI</div>
+                <div class="mc-net mono">
+                  <span>SOCKS5 · US / Bozeman</span>
+                  <span class="tag-ok">CLI 已挂载</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANE 2: KERNEL ISOLATION -->
+          <div id="stage-pane-kernel" hidden>
+            <div class="kernel-split">
+              <div class="kernel-panel">
+                <div style="font-weight:800;font-size:14px;margin-bottom:10px;">C++ 渲染引擎原生硬件一致性校验</div>
+                <div class="kp-row">
+                  <span>图形栈与 Metal 渲染管线</span>
+                  <span class="tag-ok mono">Apple M-Series Native</span>
+                </div>
+                <div class="kp-row">
+                  <span>HiDPI 视口 / Dock 可用高度配比</span>
+                  <span class="tag-ok mono">真实物理机型 1:1 映射</span>
+                </div>
+                <div class="kp-row">
+                  <span>macOS 系统字体簇与排版度量</span>
+                  <span class="tag-ok mono">内核层确定性隔离</span>
+                </div>
+                <div class="kp-row">
+                  <span>WebRTC / DNS / 本地回环探测</span>
+                  <span class="tag-ok mono">零宿主机真实 IP 泄漏</span>
+                </div>
+                <div class="kp-row">
+                  <span>Window & Worker 全局原型链</span>
+                  <span class="tag-ok mono">0 JS Hook 注入痕迹</span>
+                </div>
+              </div>
+
+              <div class="kernel-panel" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                <div>
+                  <div style="font-weight:800;font-size:14px;margin-bottom:8px;">Rust 密码学守护进程 & 原生 GPU 合成</div>
+                  <p style="margin:0;font-size:12.5px;color:var(--ink-secondary);line-height:1.65;">
+                    所有环境租约均经云端 <code class="mono">Ed25519</code> 私钥签发，本地 Rust 核心完成验签后通过一次性内存票据启动隔离引擎；结合 macOS <code class="mono">CAContext</code> 跨进程 GPU 图层共享，实现 120Hz 满帧丝滑体验。
+                  </p>
+                </div>
+                <div class="mc-net mono">
+                  <span>热更机制: APFS 写时复制</span>
+                  <span class="tag-accent">~3.5 MB 极速补丁</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANE 3: SANDBOXED CLI -->
+          <div id="stage-pane-cli" hidden>
+            <div class="term-box mono">
+              <div><span class="term-dim"># 每个浏览器环境可一键派生绑定同一代理隧道与独立虚拟卷的 macOS Seatbelt 沙盒终端</span></div>
+              <div style="margin-top:6px;"><span class="term-prompt">aichi-cage@us-bozeman-06 ~ %</span> uname -m &amp;&amp; sw_vers -productName</div>
+              <div>arm64</div>
+              <div>macOS</div>
+              <div style="margin-top:6px;"><span class="term-prompt">aichi-cage@us-bozeman-06 ~ %</span> curl -s https://ipinfo.io/json | jq '{ip, city, region, country}'</div>
+              <div>{</div>
+              <div>  <span class="term-hl">"ip"</span>: "67.198.xxx.xxx",</div>
+              <div>  <span class="term-hl">"city"</span>: "Bozeman",</div>
+              <div>  <span class="term-hl">"region"</span>: "Montana",</div>
+              <div>  <span class="term-hl">"country"</span>: "US"</div>
+              <div>}</div>
+              <div style="margin-top:6px;"><span class="term-dim"># 宿主机真实网卡直连已被内核 Seatbelt 规则严格阻断，网页登录态与 CLI 无缝协同</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BENTO ARCHITECTURE ==================== -->
+    <section id="features" class="section">
+      <div class="sec-head">
+        <div class="sec-kicker mono">Architecture &amp; Craft</div>
+        <h2 class="sec-title">为什么专业团队选择 AICHI Browser</h2>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card span-7">
+          <div>
+            <span class="bento-num mono">01 · KERNEL ISOLATION</span>
+            <h3>真 C++ 浏览器内核改造，拒绝前端脚本伪装</h3>
+            <p>
+              市面常规指纹浏览器依赖页面级 JS 注入覆盖原型链，极易在 Worker 线程、iframe 沙盒或 WebAssembly 底层探针下暴露篡改痕迹。AICHI 直接在 C++ 引擎层实现硬件并发核数、HiDPI 屏幕度量、字体枚举、音频与图形指纹的自然隔离，所有环境均严格匹配真实 Apple Silicon Mac 物理参数分布。
+            </p>
+          </div>
+          <div class="bento-meta mono">
+            <span>✓ 零原型链污染</span>
+            <span>·</span>
+            <span>✓ 主线程与 Worker 全域一致</span>
+            <span>·</span>
+            <span>✓ macOS CAContext 120Hz 原生内嵌</span>
+          </div>
+        </article>
+
+        <article class="bento-card span-5">
+          <div>
+            <span class="bento-num mono">02 · ZERO IP COLLISION</span>
+            <h3>一境一专线隧道 &amp; 撞车预警</h3>
+            <p>
+              Rust 核心在本地为每个环境动态拉起专属鉴权转发隧道，代理账密永不暴露给渲染进程；自动追踪历史出口 IP 轨迹，一旦检测到多环境复用同一出口或环境迁移变动，立即预警并自动清理瞬态关联凭证。
+            </p>
+          </div>
+          <div class="bento-meta mono">
+            <span>✓ HTTP / SOCKS5 账密隔离</span>
+            <span>·</span>
+            <span>✓ 自动时区语言对齐</span>
+          </div>
+        </article>
+
+        <article class="bento-card span-5">
+          <div>
+            <span class="bento-num mono">03 · CLOUD VAULT SYNC</span>
+            <h3>跨设备会话同步 &amp; 硬件保险箱</h3>
+            <p>
+              本地敏感配置采用 <code class="mono">ChaCha20-Poly1305</code> 绑定物理机器码加密落盘；环境配置与登录会话支持云端自动同步，多台授权 Mac 之间无缝接力工作而无需重复登录。
+            </p>
+          </div>
+          <div class="bento-meta mono">
+            <span>✓ 一机一码授权保护</span>
+            <span>·</span>
+            <span>✓ 换机环境无损迁移</span>
+          </div>
+        </article>
+
+        <article class="bento-card span-7">
+          <div>
+            <span class="bento-num mono">04 · SANDBOXED CLI &amp; INSTANT OTA</span>
+            <h3>内置沙盒 CLI 终端笼 + 3.5 MB 极速静默热更</h3>
+            <p>
+              无需复杂全局代理配置，每个环境标签页内置专属隔离终端与独立稀疏磁盘卷，让命令行工具与网页共享同一套纯净网络与身份隔离。配合基于 APFS 写时复制与 <code class="mono">Ed25519</code> 验签的热更引擎，后续所有新版本均在后台数秒内静默完成升级。
+            </p>
+          </div>
+          <div class="bento-meta mono">
+            <span>✓ Seatbelt 内核级断直连</span>
+            <span>·</span>
+            <span>✓ 跨环境脱敏续跑</span>
+            <span>·</span>
+            <span>✓ 免重装自动热更</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== 3-STEP INSTALL GUIDE ==================== -->
+    <section id="install" class="section">
+      <div class="sec-head">
+        <div class="sec-kicker mono">Quick Setup · Apple Silicon Only</div>
+        <h2 class="sec-title">三步完成首次安装（仅需一次，后续全自动热更）</h2>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-idx mono">STEP 01</div>
+          <h4>下载并拖入 Applications</h4>
+          <p>
+            确认您的 Mac 为 <strong>Apple M1 / M2 / M3 / M4 芯片</strong>，点击顶部按钮下载完整 <code class="mono">.dmg</code> 镜像，双击挂载后将 <strong>AICHI Browser.app</strong> 拖入右侧 <code class="mono">Applications</code> 文件夹。
+          </p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-idx mono">STEP 02</div>
+          <h4>解除 macOS 首次下载隔离标记</h4>
+          <p>
+            若通过浏览器或聊天软件传输后首次打开提示“无法验证开发者 / 已损坏”，打开系统「终端 (Terminal)」粘贴执行以下一行命令即可：
+          </p>
+          <div class="cmd-copy-box">
+            <code class="mono" id="xattr-cmd">xattr -cr "/Applications/AICHI Browser.app"</code>
+            <button type="button" class="btn btn-secondary btn-sm" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="copyText('xattr -cr &quot;/Applications/AICHI Browser.app&quot;', '终端解除隔离命令已复制')">复制</button>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-idx mono">STEP 03</div>
+          <h4>输入卡密激活，享受无感热更</h4>
+          <p>
+            启动 AICHI Browser 并粘贴您的专属授权卡密即可进入多开工作台。此后所有功能迭代与安全升级均在客户端内自动静默热更，无需再次手动下载安装包。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LATEST RELEASE & CTA ==================== -->
+    <section id="release" class="section">
+      <div class="release-banner">
+        <div>
+          <div class="sec-kicker mono">Latest Release · macOS arm64</div>
+          <h3 style="margin:4px 0 10px;font-size:24px;font-weight:800;letter-spacing:-0.02em;">
+            当前发布版本 <span id="rel-ver-heading" class="mono" style="color:var(--accent-bright);">v1.1.0</span>
+          </h3>
+          <p style="margin:0 0 18px;color:var(--ink-secondary);font-size:13.5px;">
+            本客户端仅面向 macOS Apple Silicon (M 系列芯片) 深度优化构建，暂不支持 Intel x86 机型。
+          </p>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <a id="bottom-dl-btn" href="#install" class="btn btn-primary btn-sm" style="height:40px;padding:0 18px;" onclick="handleDownloadClick(event)">下载完整版 DMG</a>
+            <a id="bottom-win-dl-btn" href="#install" class="btn btn-secondary btn-sm" style="height:40px;padding:0 18px;" hidden onclick="handleWinDownloadClick(event)">下载 Windows 安装包</a>
+            <button type="button" class="btn btn-secondary btn-sm" style="height:40px;padding:0 16px;" onclick="openContactModal()">联系获取授权卡密</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--ink-muted);margin-bottom:6px;" class="mono" id="rel-pub-time">近期更新摘要</div>
+          <div id="rel-notes-card" class="rel-changelog">1. 内核级多账号硬件指纹隔离与原生 120Hz 视口合成
+2. 内置客户端静默极速热更新与安全基线保护
+3. 独立代理鉴权隧道、防撞车检测与沙盒 CLI 终端</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <strong>AICHI Browser</strong>
+        <span>·</span>
+        <span>Kernel-Level Multi-Environment Studio for macOS Apple Silicon</span>
+      </div>
+      <div class="mono">macOS arm64 · Ed25519 Verified OTA</div>
+    </footer>
+  </main>
+
+  <!-- ==================== CONTACT MODAL ==================== -->
+  <div id="contact-modal" class="modal-backdrop" hidden onclick="if(event.target===this)closeContactModal()">
+    <div class="modal-panel" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3>获取 AICHI Browser 授权卡密</h3>
+        <button type="button" class="icon-toggle" style="width:30px;height:30px;" onclick="closeContactModal()" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body" id="contact-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="lp-toast" class="toast" hidden></div>
+
+  <script>
+    (function() {
+      var data = window.__AICHI_LANDING__ || {};
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function fmtMB(bytes) {
+        var b = Number(bytes) || 0;
+        if (b <= 0) return "";
+        return (b / (1024 * 1024)).toFixed(0) + " MB";
+      }
+
+      window.showToast = function(msg) {
+        var el = document.getElementById("lp-toast");
+        el.innerHTML = '<span style="color:var(--ok);">✓</span><span>' + esc(msg) + '</span>';
+        el.hidden = false;
+        clearTimeout(window.__lpToastTimer);
+        window.__lpToastTimer = setTimeout(function() { el.hidden = true; }, 2400);
+      };
+
+      window.copyText = function(txt, tip) {
+        if (!txt) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function() {
+            showToast(tip || "已复制");
+          }).catch(function() { fallbackCopy(txt, tip); });
+        } else {
+          fallbackCopy(txt, tip);
+        }
+      };
+
+      function fallbackCopy(txt, tip) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = txt;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          showToast(tip || "已复制");
+        } catch (_) {}
+      }
+
+      window.toggleLandingTheme = function() {
+        var cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+        var next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("aichi_landing_theme", next); } catch (_) {}
+      };
+
+      window.switchStagePane = function(pane) {
+        var panes = ["matrix", "kernel", "cli"];
+        for (var i = 0; i < panes.length; i++) {
+          var p = panes[i];
+          var box = document.getElementById("stage-pane-" + p);
+          if (box) box.hidden = (p !== pane);
+        }
+        var tabs = document.querySelectorAll(".stage-tab");
+        for (var j = 0; j < tabs.length; j++) {
+          tabs[j].classList.toggle("active", tabs[j].getAttribute("data-pane") === pane);
+        }
+      };
+
+      var activeSha256 = data.dmgSha256 || "";
+      window.copyDmgSha = function() {
+        if (activeSha256) {
+          copyText(activeSha256, "安装包 SHA-256 校验值已复制");
+        }
+      };
+
+      window.handleDownloadClick = function(ev) {
+        if (data.dmgAvailable && data.dmgUrl) {
+          showToast("已开始下载 macOS (Apple Silicon) 安装包，首次安装可参考下方三步指引");
+          return;
+        }
+        ev.preventDefault();
+        openContactModal(true);
+      };
+
+      window.handleWinDownloadClick = function(ev) {
+        if (data.winAvailable && data.winUrl) {
+          showToast("已开始下载 Windows x64 安装包（首次安装后支持客户端内全自动热更）");
+          return;
+        }
+        ev.preventDefault();
+        openContactModal(true);
+      };
+
+      window.openContactModal = function(fromDownload) {
+        var c = data.contact || {};
+        var rows = [];
+        if (fromDownload && !data.dmgAvailable) {
+          rows.push('<div style="padding:10px 12px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-border);font-size:12.5px;color:var(--ink);">当前完整版 DMG 镜像正在同步更新中，您可直接联系我们获取最新高速安装包与专属授权卡密：</div>');
+        } else if (c.contactNote) {
+          rows.push('<div style="padding:10px 12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);font-size:12.5px;color:var(--ink-secondary);">' + esc(c.contactNote) + '</div>');
+        }
+
+        function pushChannel(label, val) {
+          if (!val) return;
+          rows.push(
+            '<div class="contact-row">' +
+              '<div>' +
+                '<div class="contact-lbl">' + esc(label) + '</div>' +
+                '<div class="contact-val mono">' + esc(val) + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-v="' + esc(val) + '" data-l="' + esc(label) + '" onclick="copyText(this.dataset.v, this.dataset.l + \' 已复制\')">复制</button>' +
+            '</div>'
+          );
+        }
+
+        pushChannel("微信 (WeChat)", c.wechat);
+        pushChannel("Telegram", c.telegram);
+        pushChannel("QQ / 飞书", c.qq);
+        pushChannel("联系邮箱", c.email);
+
+        if (!c.wechat && !c.telegram && !c.qq && !c.email) {
+          rows.push(
+            '<div style="padding:18px 14px;text-align:center;border-radius:11px;background:var(--bg-subtle);border:1px solid var(--border);color:var(--ink-secondary);font-size:13px;line-height:1.65;">' +
+              'AICHI Browser 采用<strong>一机一码授权卡密制</strong>（无需注册账号）。<br>请联系您的专属推荐人或渠道管理员获取授权卡密。' +
+            '</div>'
+          );
+        }
+
+        document.getElementById("contact-modal-body").innerHTML = rows.join("");
+        document.getElementById("contact-modal").hidden = false;
+      };
+
+      window.closeContactModal = function() {
+        document.getElementById("contact-modal").hidden = true;
+      };
+
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape") closeContactModal();
+      });
+
+      if (data.docsUrl) {
+        var navDocs = document.getElementById("nav-docs-link");
+        if (navDocs) navDocs.href = data.docsUrl;
+      }
+      if (data.githubReleasesUrl) {
+        var ghRelEl = document.getElementById("spec-gh-releases-link");
+        if (ghRelEl) {
+          ghRelEl.href = data.githubReleasesUrl;
+          ghRelEl.hidden = false;
+        }
+      }
+      // Hydrate live version & installer metadata from server or static GitHub Pages JSON
+      var ver = data.latestVersion || data.dmgVersion || data.winVersion || "";
+      if (ver) {
+        var vTag = ver.indexOf("v") === 0 ? ver : ("v" + ver);
+        document.getElementById("rel-ver-heading").textContent = vTag;
+        document.getElementById("stage-ver-pill").textContent = "AICHI Studio " + vTag + " · Mac & Win";
+        document.getElementById("spec-ver-text").textContent = "当前线上版本 " + vTag + " · ~3.8 MB 双源极速热更";
+      }
+      if (data.releaseNotes) {
+        document.getElementById("rel-notes-card").textContent = data.releaseNotes;
+      }
+      if (data.publishedAt) {
+        var d = new Date(data.publishedAt);
+        if (!isNaN(d.getTime())) {
+          document.getElementById("rel-pub-time").textContent = "发布于 " + d.toLocaleDateString("zh-CN") + " · 更新说明";
+        }
+      }
+      var isWinVisitor = /Windows/i.test(navigator.userAgent || "");
+      if (data.dmgAvailable && data.dmgUrl) {
+        var dlMetaParts = ["M1–M4"];
+        if (data.dmgVersion) dlMetaParts.push("v" + data.dmgVersion);
+        var sz = fmtMB(data.dmgSize);
+        if (sz) dlMetaParts.push(sz);
+        document.getElementById("hero-dl-meta").textContent = dlMetaParts.join(" · ");
+
+        var dlIds = ["nav-dl-btn", "hero-dl-btn", "bottom-dl-btn"];
+        for (var i = 0; i < dlIds.length; i++) {
+          var a = document.getElementById(dlIds[i]);
+          if (a) {
+            a.href = data.dmgUrl;
+            if (data.dmgUrl.indexOf("http") === 0) {
+              a.target = "_blank";
+              a.rel = "noopener";
+            }
+          }
+        }
+      }
+      if (data.winAvailable && data.winUrl) {
+        var winBtns = ["hero-win-dl-btn", "bottom-win-dl-btn"];
+        var winMetaParts = ["Win10/11 x64"];
+        if (data.winVersion) winMetaParts.push("v" + data.winVersion);
+        var winSz = fmtMB(data.winSize);
+        if (winSz) winMetaParts.push(winSz);
+        var winMetaEl = document.getElementById("hero-win-dl-meta");
+        if (winMetaEl) winMetaEl.textContent = winMetaParts.join(" · ");
+        for (var w = 0; w < winBtns.length; w++) {
+          var wb = document.getElementById(winBtns[w]);
+          if (wb) {
+            wb.hidden = false;
+            wb.href = data.winUrl;
+            if (data.winUrl.indexOf("http") === 0) {
+              wb.target = "_blank";
+              wb.rel = "noopener";
+            }
+          }
+        }
+        if (isWinVisitor || !(data.dmgAvailable && data.dmgUrl)) {
+          var heroMac = document.getElementById("hero-dl-btn");
+          var heroWin = document.getElementById("hero-win-dl-btn");
+          if (heroMac && heroWin) {
+            heroWin.className = "btn btn-primary btn-lg";
+            heroMac.className = "btn btn-secondary btn-lg";
+            heroWin.parentNode.insertBefore(heroWin, heroMac);
+          }
+          var navDl = document.getElementById("nav-dl-btn");
+          if (navDl) {
+            navDl.href = data.winUrl;
+            navDl.onclick = window.handleWinDownloadClick;
+          }
+        }
+      }
+      var preferredFallback = isWinVisitor ? (data.winFallbackUrl || data.dmgFallbackUrl) : (data.dmgFallbackUrl || data.winFallbackUrl);
+      if (preferredFallback) {
+        var fbEl = document.getElementById("spec-fallback-dl-link");
+        if (fbEl) {
+          fbEl.href = preferredFallback;
+          fbEl.hidden = false;
+        }
+      }
+      activeSha256 = (isWinVisitor && data.winSha256) ? data.winSha256 : (data.dmgSha256 || data.winSha256 || "");
+      if (activeSha256) {
+        var shaBtn = document.getElementById("spec-sha-btn");
+        shaBtn.textContent = "SHA-256: " + String(activeSha256).slice(0, 12) + "… (点击复制)";
+        shaBtn.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>
